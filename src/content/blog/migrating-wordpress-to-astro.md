@@ -199,5 +199,51 @@ git push -u origin main
 
 _No browser screenshots captured during the Git push step._
 
+---
+
+## Step 6: Deploying to Cloudflare Workers (Static Assets)
+
+### What we did and why
+
+When I connected the `llcoolj40/leejordan-blog` GitHub repository in the Cloudflare Dashboard, Cloudflare's **Create an application** flow defaulted to **Cloudflare Workers** (`npm run build` followed by `npx wrangler deploy`). To support Workers Static Assets cleanly, I added a `wrangler.jsonc` configuration pointing to `./dist` (with `auto-trailing-slash` and `404-page` handling) along with a custom `src/pages/404.astro` page, pushed those to `main`, and triggered the deploy.
+
+The site went live at `https://leejordan-blog.lee-b0d.workers.dev/`. Automated checks and the browser agent confirmed HTTP `200` responses across `/`, `/blog/`, `/archives/`, `/about/`, `/namibia/`, `/blog/igoogle-tabs/`, and `/rss.xml`, a `301` redirect on `/about-2/` from `public/_redirects`, zero console errors, and WebP-optimized images served cleanly from `/_astro/`.
+
+### Commands run
+
+```powershell
+Set-Location "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro"
+npm run build
+git add wrangler.jsonc src/pages/404.astro
+git commit -m "Add wrangler.jsonc static assets config and 404 page for Cloudflare Workers"
+git push
+
+# Verified live Cloudflare Workers routes and legacy _redirects edge rule:
+foreach ($u in @("/","/blog/","/archives/","/about/","/namibia/","/blog/igoogle-tabs/","/rss.xml","/about-2/")) {
+  Invoke-WebRequest -Uri ("https://leejordan-blog.lee-b0d.workers.dev" + $u) -UseBasicParsing -MaximumRedirection 0
+}
+
+# Saved setup and live deployment screenshots into src/assets/
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\1363988f-2498-4358-9892-63cfe48c49ee\.user_uploaded\media_1797170439571_adbc1faf.png" "src\assets\cloudflare-worker-setup.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\982c85bb-fc62-4d22-a250-314fad7d9d35\.system_generated\steps\18\media_0.png" "src\assets\cloudflare-live-home.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\982c85bb-fc62-4d22-a250-314fad7d9d35\.system_generated\steps\28\media_0.png" "src\assets\cloudflare-live-post.png" -Force
+```
+
+### Errors hit and how we fixed them
+
+- **Cloudflare Dashboard defaulted to Workers instead of Pages**: Clicking **Deploy** on the Workers screen without a Wrangler config would have failed `npx wrangler deploy`. Adding `wrangler.jsonc` (`assets.directory = "./dist"`) and `src/pages/404.astro` before deploying made the Workers Static Assets deploy succeed on the first try.
+
+### Screenshots
+
+![Cloudflare Workers deployment setup screen](../../assets/cloudflare-worker-setup.png)
+*The Cloudflare Workers setup screen linked to `llcoolj40/leejordan-blog`.*
+
+![Live Astro homepage on Cloudflare Workers](../../assets/cloudflare-live-home.png)
+*The live Astro homepage served from `https://leejordan-blog.lee-b0d.workers.dev/`.*
+
+![Live Astro blog post with WebP images on Cloudflare Workers](../../assets/cloudflare-live-post.png)
+*`/blog/igoogle-tabs/` live on Cloudflare Workers with Astro-optimized WebP images.*
+
+
 
 
