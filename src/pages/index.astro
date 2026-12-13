@@ -1,16 +1,24 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
+import headerBanner from '../assets/header-path.jpg';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { getCategoryTone, getDisplayCategories, getReadingTime } from '../utils/postMeta';
 
-const recentPosts = (
+const allPosts = (
 	await getCollection('blog', ({ data }) => (import.meta.env.PROD ? data.draft !== true : true))
-)
-	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-	.slice(0, 10);
+).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const [featuredPost, ...restPosts] = allPosts;
+const recentPosts = restPosts.slice(0, 8);
+
+const featuredCat = featuredPost
+	? getDisplayCategories(featuredPost.data.categories, featuredPost.data.title)[0]
+	: 'Journal';
 ---
 
 <!doctype html>
@@ -18,66 +26,495 @@ const recentPosts = (
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
 		<style>
-			main {
-				width: 940px;
-				max-width: calc(100% - 2em);
-				padding-top: 2rem;
-			}
-			h1 {
-				font-size: 1.85rem;
-				margin-bottom: 1.25rem;
-			}
-			.recent-posts {
-				list-style: none;
-				padding: 0;
-				margin: 0;
-			}
-			.recent-posts li {
+			/* Wide Rounded Hero Card */
+			.hero-card {
+				position: relative;
+				border-radius: var(--radius-lg);
+				overflow: hidden;
+				min-height: 310px;
+				display: flex;
+				align-items: flex-end;
+				padding: clamp(1.75rem, 4vw, 3rem);
 				margin-bottom: 1.5rem;
-				padding-bottom: 1.25rem;
-				border-bottom: 1px solid rgb(var(--gray-light));
+				box-shadow: var(--shadow-md);
+				border: 1px solid var(--border);
 			}
-			.recent-posts .title {
+			.hero-bg {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				object-position: center 45%;
+				border-radius: 0;
+				z-index: 0;
+				transform: scale(1.02);
+			}
+			.hero-overlay {
+				position: absolute;
+				inset: 0;
+				background: linear-gradient(
+					112deg,
+					rgba(9, 14, 26, 0.9) 0%,
+					rgba(9, 14, 26, 0.68) 52%,
+					rgba(9, 14, 26, 0.3) 100%
+				);
+				z-index: 1;
+			}
+			.hero-content {
+				position: relative;
+				z-index: 2;
+				max-width: 620px;
+				color: #f8fafc;
+			}
+			.hero-eyebrow {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45rem;
+				font-size: 0.78rem;
 				font-weight: 700;
-				font-size: 1.25rem;
-				display: block;
-				color: rgb(var(--black));
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+				padding: 0.3rem 0.75rem;
+				border-radius: 999px;
+				background: rgba(255, 255, 255, 0.14);
+				backdrop-filter: blur(8px);
+				border: 1px solid rgba(255, 255, 255, 0.22);
+				color: #e2e8f0;
+				margin-bottom: 0.9rem;
+			}
+			.hero-content h1 {
+				color: #ffffff;
+				font-size: clamp(2rem, 4.2vw, 3rem);
+				margin-bottom: 0.6rem;
+				letter-spacing: -0.025em;
+			}
+			.hero-sub {
+				color: rgba(241, 245, 249, 0.88);
+				font-size: 1.05rem;
+				line-height: 1.55;
+				margin-bottom: 1.35rem;
+			}
+			.hero-actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.75rem;
+			}
+			.btn-primary {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45rem;
+				padding: 0.62rem 1.2rem;
+				border-radius: 999px;
+				background: #2563eb;
+				color: #ffffff;
+				font-weight: 700;
+				font-size: 0.9rem;
+				text-decoration: none;
+				box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+				transition: background-color 0.15s ease, transform 0.15s ease;
+			}
+			.btn-primary:hover {
+				background: #1d4ed8;
+				color: #ffffff;
+				transform: translateY(-1px);
+			}
+			.btn-glass {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45rem;
+				padding: 0.62rem 1.15rem;
+				border-radius: 999px;
+				background: rgba(255, 255, 255, 0.14);
+				backdrop-filter: blur(8px);
+				border: 1px solid rgba(255, 255, 255, 0.28);
+				color: #ffffff;
+				font-family: inherit;
+				font-weight: 700;
+				font-size: 0.9rem;
+				cursor: pointer;
+				transition: background-color 0.15s ease;
+			}
+			.btn-glass:hover {
+				background: rgba(255, 255, 255, 0.24);
+			}
+
+			/* Bento Grid */
+			.bento-grid {
+				display: grid;
+				grid-template-columns: repeat(12, 1fr);
+				gap: 1.25rem;
+				margin-bottom: 3rem;
+			}
+			.bento-card {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 20px;
+				padding: 1.5rem;
+				box-shadow: var(--shadow-sm);
+				display: flex;
+				flex-direction: column;
+				transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+			}
+			.bento-featured {
+				grid-column: span 6;
+				justify-content: space-between;
+				position: relative;
+				overflow: hidden;
+			}
+			.bento-featured:hover {
+				border-color: var(--border-strong);
+				box-shadow: var(--shadow-md);
+				transform: translateY(-2px);
+			}
+			.bento-spotlight {
+				grid-column: span 3;
+			}
+			.featured-meta {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.5rem;
+				margin-bottom: 0.85rem;
+			}
+			.badge-latest {
+				font-size: 0.72rem;
+				font-weight: 700;
+				text-transform: uppercase;
+				letter-spacing: 0.05em;
+				padding: 0.22rem 0.6rem;
+				border-radius: 999px;
+				background: var(--accent);
+				color: #fff;
+			}
+			:global(:root[data-theme='dark']) .badge-latest {
+				color: #0b1120;
+			}
+			.featured-title {
+				font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+				margin-bottom: 0.6rem;
+			}
+			.featured-title a {
+				color: var(--text);
 				text-decoration: none;
 			}
-			.recent-posts .title:hover {
+			.featured-title a:hover {
 				color: var(--accent);
 			}
-			.recent-posts .date {
-				color: rgb(var(--gray));
-				font-size: 0.88rem;
+			.featured-desc {
+				color: var(--text-muted);
+				font-size: 0.96rem;
+				line-height: 1.6;
+				margin-bottom: 1.25rem;
 			}
-			.recent-posts .desc {
-				margin: 0.35rem 0 0;
-				font-size: 0.98rem;
+			.featured-footer {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				font-size: 0.86rem;
+				color: var(--text-muted);
+				padding-top: 0.9rem;
+				border-top: 1px solid var(--border);
+			}
+			.read-more {
+				font-weight: 700;
+				color: var(--accent);
+				text-decoration: none;
+			}
+
+			/* Spotlight Cards */
+			.spotlight-head {
+				display: flex;
+				align-items: center;
+				gap: 0.65rem;
+				margin-bottom: 0.35rem;
+			}
+			.spotlight-icon {
+				width: 36px;
+				height: 36px;
+				border-radius: 10px;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				flex-shrink: 0;
+			}
+			.spotlight-icon.travel {
+				background: var(--pill-travel-bg);
+				color: var(--pill-travel-fg);
+			}
+			.spotlight-icon.tech {
+				background: var(--pill-tech-bg);
+				color: var(--pill-tech-fg);
+			}
+			.spotlight-head h2 {
+				font-size: 1.1rem;
+				margin: 0;
+			}
+			.spotlight-sub {
+				font-size: 0.83rem;
+				color: var(--text-muted);
+				margin-bottom: 0.9rem;
+			}
+			.spotlight-links {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 0.38rem;
+			}
+			.spotlight-links a {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 0.46rem 0.7rem;
+				border-radius: 10px;
+				background: var(--bg-subtle);
+				color: var(--text);
+				font-size: 0.86rem;
+				font-weight: 700;
+				text-decoration: none;
+				transition: background-color 0.14s ease, color 0.14s ease;
+			}
+			.spotlight-links a:hover {
+				background: var(--accent-soft);
+				color: var(--accent);
+			}
+
+			/* 2-Column Visual Post Cards */
+			.section-head {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 1rem;
+				margin-bottom: 1.25rem;
+			}
+			.section-head h2 {
+				margin: 0;
+			}
+			.view-all {
+				font-size: 0.92rem;
+				font-weight: 700;
+				text-decoration: none;
+			}
+			.post-grid {
+				display: grid;
+				grid-template-columns: repeat(2, 1fr);
+				gap: 1.25rem;
+			}
+			.post-card {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 18px;
+				padding: 1.4rem 1.5rem;
+				box-shadow: var(--shadow-sm);
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				text-decoration: none;
+				color: inherit;
+				transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+			}
+			.post-card:hover {
+				transform: translateY(-2px);
+				box-shadow: var(--shadow-md);
+				border-color: var(--border-strong);
+			}
+			.card-meta {
+				display: flex;
+				align-items: center;
+				gap: 0.55rem;
+				margin-bottom: 0.65rem;
+			}
+			.card-title {
+				font-size: 1.2rem;
+				color: var(--text);
+				margin-bottom: 0.45rem;
+				transition: color 0.15s ease;
+			}
+			.post-card:hover .card-title {
+				color: var(--accent);
+			}
+			.card-desc {
+				font-size: 0.92rem;
+				color: var(--text-muted);
+				line-height: 1.55;
+				margin-bottom: 1rem;
+				display: -webkit-box;
+				-webkit-line-clamp: 3;
+				-webkit-box-orient: vertical;
+				overflow: hidden;
+			}
+			.card-footer {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				font-size: 0.82rem;
+				color: var(--text-muted);
+				padding-top: 0.75rem;
+				border-top: 1px solid var(--border);
+			}
+			.card-cta {
+				font-weight: 700;
+				color: var(--accent);
+			}
+
+			@media (max-width: 980px) {
+				.bento-featured {
+					grid-column: span 12;
+				}
+				.bento-spotlight {
+					grid-column: span 6;
+				}
+			}
+			@media (max-width: 680px) {
+				.bento-spotlight {
+					grid-column: span 12;
+				}
+				.post-grid {
+					grid-template-columns: 1fr;
+				}
 			}
 		</style>
 	</head>
 	<body>
 		<Header />
 		<main>
-			<h1>Recent Posts</h1>
-			<ul class="recent-posts">
+			<!-- Wide Rounded Hero Card (Homepage Only) -->
+			<section class="hero-card">
+				<Image
+					class="hero-bg"
+					src={headerBanner}
+					width={1120}
+					height={320}
+					alt="Tree-lined country path"
+					loading="eager"
+				/>
+				<div class="hero-overlay"></div>
+				<div class="hero-content">
+					<span class="hero-eyebrow">Personal Blog &amp; Archive · Est. 2006</span>
+					<h1>{SITE_TITLE}</h1>
+					<p class="hero-sub">{SITE_DESCRIPTION}</p>
+					<div class="hero-actions">
+						<a class="btn-primary" href="/blog/">Explore All Posts &rarr;</a>
+						<button type="button" class="btn-glass" data-search-open>
+							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+								<circle cx="11" cy="11" r="7"></circle>
+								<path d="m20 20-3.5-3.5"></path>
+							</svg>
+							Search Posts &amp; Diaries
+						</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- Bento Spotlight Row -->
+			<section class="bento-grid" aria-label="Featured Highlights">
 				{
-					recentPosts.map((post) => (
-						<li>
-							<a class="title" href={`/blog/${post.id}/`}>
-								{post.data.title}
-								{post.data.draft ? ' (Draft)' : ''}
-							</a>
-							<span class="date">
-								Posted on <FormattedDate date={post.data.pubDate} />
-							</span>
-							<p class="desc">{post.data.description}</p>
-						</li>
-					))
+					featuredPost && (
+						<article class="bento-card bento-featured">
+							<div>
+								<div class="featured-meta">
+									<span class="badge-latest">Latest Post</span>
+									<span class={`pill pill-${getCategoryTone(featuredCat)}`}>{featuredCat}</span>
+									<span class="reading-time">{getReadingTime(featuredPost.body ?? '')}</span>
+								</div>
+								<h2 class="featured-title">
+									<a href={`/blog/${featuredPost.id}/`}>
+										{featuredPost.data.title}
+										{featuredPost.data.draft ? ' (Draft)' : ''}
+									</a>
+								</h2>
+								<p class="featured-desc">{featuredPost.data.description}</p>
+							</div>
+							<div class="featured-footer">
+								<span>
+									<FormattedDate date={featuredPost.data.pubDate} />
+								</span>
+								<a class="read-more" href={`/blog/${featuredPost.id}/`}>
+									Read full post &rarr;
+								</a>
+							</div>
+						</article>
+					)
 				}
-			</ul>
-			<p><a href="/blog/">Browse all posts &rarr;</a></p>
+
+				<div class="bento-card bento-spotlight">
+					<div class="spotlight-head">
+						<span class="spotlight-icon travel" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+								<circle cx="12" cy="12" r="10"></circle>
+								<polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+							</svg>
+						</span>
+						<h2>Travel Diaries</h2>
+					</div>
+					<p class="spotlight-sub">Long-form trip journals, routes &amp; adventures.</p>
+					<ul class="spotlight-links">
+						<li><a href="/namibia/"><span>Namibia Trek</span><span>&rarr;</span></a></li>
+						<li><a href="/beijing-diary/"><span>Beijing Diary</span><span>&rarr;</span></a></li>
+						<li><a href="/germany-2004/"><span>Germany 2004</span><span>&rarr;</span></a></li>
+						<li><a href="/gps/"><span>GPS &amp; Maps</span><span>&rarr;</span></a></li>
+					</ul>
+				</div>
+
+				<div class="bento-card bento-spotlight">
+					<div class="spotlight-head">
+						<span class="spotlight-icon tech" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+								<rect x="4" y="4" width="16" height="16" rx="2"></rect>
+								<rect x="9" y="9" width="6" height="6"></rect>
+								<path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+							</svg>
+						</span>
+						<h2>Tech &amp; Builds</h2>
+					</div>
+					<p class="spotlight-sub">Home media boxes, Linux PVRs &amp; PC hardware.</p>
+					<ul class="spotlight-links">
+						<li><a href="/my-mythtv-diary/"><span>My MythTV Diary</span><span>&rarr;</span></a></li>
+						<li><a href="/my-xbox-media-centre-diary/"><span>XBox Media Centre</span><span>&rarr;</span></a></li>
+						<li><a href="/pc-build/"><span>PC Build Log</span><span>&rarr;</span></a></li>
+						<li><a href="/interesting-technology/"><span>Hardware Notes</span><span>&rarr;</span></a></li>
+					</ul>
+				</div>
+			</section>
+
+			<!-- 2-Column Visual Post Cards -->
+			<section>
+				<div class="section-head">
+					<h2>Recent Stories</h2>
+					<a class="view-all" href="/blog/">Browse all {allPosts.length} posts &rarr;</a>
+				</div>
+				<div class="post-grid">
+					{
+						recentPosts.map((post) => {
+							const cat = getDisplayCategories(post.data.categories, post.data.title)[0];
+							return (
+								<a class="post-card" href={`/blog/${post.id}/`}>
+									<div>
+										<div class="card-meta">
+											<span class={`pill pill-${getCategoryTone(cat)}`}>{cat}</span>
+											<span class="meta-dot">&middot;</span>
+											<span class="reading-time">{getReadingTime(post.body ?? '')}</span>
+										</div>
+										<h3 class="card-title">
+											{post.data.title}
+											{post.data.draft ? ' (Draft)' : ''}
+										</h3>
+										<p class="card-desc">{post.data.description}</p>
+									</div>
+									<div class="card-footer">
+										<span>
+											<FormattedDate date={post.data.pubDate} />
+										</span>
+										<span class="card-cta">Read post &rarr;</span>
+									</div>
+								</a>
+							);
+						})
+					}
+				</div>
+			</section>
 		</main>
 		<Footer />
 	</body>

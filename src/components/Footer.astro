@@ -1,39 +1,121 @@
 ---
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+
 const today = new Date();
 ---
 
-<footer>
-	&copy; {today.getFullYear()} Lee Jordan. All rights reserved.
-	<div class="social-links">
-		<a href="/rss.xml" title="RSS Feed">
-			<span class="sr-only">RSS Feed</span>
-			<svg viewBox="0 0 16 16" aria-hidden="true" width="24" height="24">
-				<path
-					fill="currentColor"
-					d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2zm1.5 2.5c5.523 0 10 4.477 10 10a1 1 0 1 1-2 0 8 8 0 0 0-8-8 1 1 0 0 1 0-2zm0 4a6 6 0 0 1 6 6 1 1 0 1 1-2 0 4 4 0 0 0-4-4 1 1 0 0 1 0-2zm.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"
-				></path>
-			</svg>
-		</a>
+<footer class="site-footer">
+	<div class="footer-shell">
+		<div class="footer-brand">
+			<div class="footer-title-row">
+				<span class="footer-mark" aria-hidden="true">LJ</span>
+				<span class="footer-title">{SITE_TITLE}</span>
+			</div>
+			<p class="footer-desc">{SITE_DESCRIPTION}</p>
+			<p class="footer-copy">&copy; 2006–{today.getFullYear()} Lee Jordan. Built with Astro &amp; Cloudflare.</p>
+		</div>
+
+		<div class="footer-col">
+			<h3>Explore</h3>
+			<ul>
+				<li><a href="/">Home</a></li>
+				<li><a href="/blog/">All Blog Posts</a></li>
+				<li><a href="/archives/">Yearly Archives</a></li>
+				<li><a href="/about/">About</a></li>
+				<li><a href="/rss.xml">RSS Feed</a></li>
+			</ul>
+		</div>
+
+		<div class="footer-col">
+			<h3>Featured Diaries</h3>
+			<ul>
+				<li><a href="/namibia/">Namibia Desert Trek</a></li>
+				<li><a href="/beijing-diary/">Beijing Diary</a></li>
+				<li><a href="/germany-2004/">Germany 2004</a></li>
+				<li><a href="/my-mythtv-diary/">My MythTV Diary</a></li>
+				<li><a href="/pc-build/">PC Build</a></li>
+			</ul>
+		</div>
 	</div>
 </footer>
+
 <style>
-	footer {
-		padding: 2em 1em 6em 1em;
-		background: linear-gradient(var(--gray-gradient)) no-repeat;
-		color: rgb(var(--gray));
-		text-align: center;
+	.site-footer {
+		border-top: 1px solid var(--border);
+		background: var(--surface);
+		margin-top: 3rem;
 	}
-	.social-links {
+	.footer-shell {
+		width: 1120px;
+		max-width: calc(100% - 2rem);
+		margin: 0 auto;
+		padding: 3rem 0 3.5rem;
+		display: grid;
+		grid-template-columns: 1.6fr 1fr 1fr;
+		gap: 2.5rem;
+	}
+	.footer-title-row {
 		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin-bottom: 0.65rem;
+	}
+	.footer-mark {
+		display: inline-flex;
+		align-items: center;
 		justify-content: center;
-		gap: 1em;
-		margin-top: 1em;
+		width: 28px;
+		height: 28px;
+		border-radius: 8px;
+		background: linear-gradient(135deg, #2563eb, #1d4ed8);
+		color: #fff;
+		font-size: 0.75rem;
+		font-weight: 700;
 	}
-	.social-links a {
+	.footer-title {
+		font-weight: 700;
+		color: var(--text);
+		font-size: 1.05rem;
+	}
+	.footer-desc {
+		color: var(--text-muted);
+		font-size: 0.92rem;
+		margin-bottom: 0.75rem;
+		max-width: 36ch;
+	}
+	.footer-copy {
+		color: var(--text-muted);
+		font-size: 0.82rem;
+		margin: 0;
+	}
+	.footer-col h3 {
+		font-size: 0.82rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--text-muted);
+		margin-bottom: 0.85rem;
+	}
+	.footer-col ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.footer-col li {
+		margin-bottom: 0.45rem;
+	}
+	.footer-col a {
+		color: var(--text-secondary);
 		text-decoration: none;
-		color: rgb(var(--gray));
+		font-size: 0.92rem;
 	}
-	.social-links a:hover {
-		color: rgb(var(--gray-dark));
+	.footer-col a:hover {
+		color: var(--accent);
+	}
+	@media (max-width: 760px) {
+		.footer-shell {
+			grid-template-columns: 1fr;
+			gap: 1.75rem;
+			padding: 2.25rem 0 2.5rem;
+		}
 	}
 </style>

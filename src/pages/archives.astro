@@ -5,6 +5,7 @@ import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
 import { SITE_TITLE } from '../consts';
+import { getCategoryTone, getDisplayCategories, getReadingTime } from '../utils/postMeta';
 
 const posts = (
 	await getCollection('blog', ({ data }) => (import.meta.env.PROD ? data.draft !== true : true))
@@ -27,27 +28,135 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={`Archives | ${SITE_TITLE}`} description="All posts and pages by year." />
+		<BaseHead title={`Archives | ${SITE_TITLE}`} description="All posts and standalone pages organized by year." />
 		<style>
-			.year-list {
-				list-style: none;
-				padding: 0;
+			.stats-row {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 1rem;
+				margin: 1.5rem 0 2.5rem;
 			}
-			.year-list li {
-				margin-bottom: 0.5rem;
+			.stat-card {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 16px;
+				padding: 1.2rem 1.4rem;
+				box-shadow: var(--shadow-sm);
 			}
-			.post-date {
-				color: rgb(var(--gray));
-				font-size: 0.9em;
-				margin-right: 0.75rem;
+			.stat-num {
+				display: block;
+				font-size: 1.8rem;
+				font-weight: 700;
+				color: var(--text);
+				line-height: 1.1;
+				margin-bottom: 0.25rem;
 			}
-			.draft-badge {
-				font-size: 0.75em;
-				padding: 0.1em 0.45em;
-				border-radius: 4px;
-				background: rgb(var(--gray-light));
-				color: rgb(var(--gray-dark));
-				margin-left: 0.4rem;
+			.stat-label {
+				font-size: 0.85rem;
+				color: var(--text-muted);
+			}
+			.pages-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+				gap: 0.85rem;
+				margin-bottom: 2.75rem;
+			}
+			.page-chip {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 14px;
+				padding: 0.9rem 1.1rem;
+				text-decoration: none;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				color: var(--text);
+				font-weight: 700;
+				font-size: 0.94rem;
+				box-shadow: var(--shadow-sm);
+				transition: border-color 0.15s ease, transform 0.15s ease;
+			}
+			.page-chip:hover {
+				border-color: var(--accent);
+				color: var(--accent);
+				transform: translateY(-1px);
+			}
+			.year-block {
+				margin-bottom: 2.25rem;
+			}
+			.year-head {
+				display: flex;
+				align-items: baseline;
+				gap: 0.65rem;
+				margin-bottom: 0.85rem;
+			}
+			.year-count {
+				font-size: 0.85rem;
+				color: var(--text-muted);
+			}
+			.year-card {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 18px;
+				box-shadow: var(--shadow-sm);
+				overflow: hidden;
+			}
+			.year-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+				padding: 0.85rem 1.25rem;
+				border-bottom: 1px solid var(--border);
+				text-decoration: none;
+				color: inherit;
+				transition: background-color 0.12s ease;
+			}
+			.year-row:last-child {
+				border-bottom: none;
+			}
+			.year-row:hover {
+				background: var(--surface-hover);
+			}
+			.row-left {
+				display: flex;
+				align-items: baseline;
+				gap: 0.9rem;
+				min-width: 0;
+			}
+			.row-date {
+				font-size: 0.83rem;
+				color: var(--text-muted);
+				width: 96px;
+				flex-shrink: 0;
+			}
+			.row-title {
+				font-weight: 700;
+				color: var(--text);
+				font-size: 0.98rem;
+			}
+			.year-row:hover .row-title {
+				color: var(--accent);
+			}
+			.row-right {
+				display: flex;
+				align-items: center;
+				gap: 0.6rem;
+				flex-shrink: 0;
+			}
+			@media (max-width: 680px) {
+				.stats-row {
+					grid-template-columns: 1fr;
+				}
+				.year-row {
+					flex-direction: column;
+					align-items: flex-start;
+					gap: 0.35rem;
+				}
+				.row-left {
+					flex-direction: column;
+					gap: 0.15rem;
+				}
 			}
 		</style>
 	</head>
@@ -55,36 +164,69 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
 		<Header />
 		<main>
 			<h1>Archives</h1>
-			<p>{posts.length} posts migrated from WordPress.com, plus {pages.length} standalone pages.</p>
+			<p style="color: var(--text-muted);">Complete chronological index of posts and standalone diaries.</p>
 
-			<h2>Pages</h2>
-			<ul>
+			<div class="stats-row">
+				<div class="stat-card">
+					<span class="stat-num">{posts.length}</span>
+					<span class="stat-label">Blog Posts</span>
+				</div>
+				<div class="stat-card">
+					<span class="stat-num">{pages.length}</span>
+					<span class="stat-label">Standalone Pages &amp; Diaries</span>
+				</div>
+				<div class="stat-card">
+					<span class="stat-num">{years[years.length - 1]}–{years[0]}</span>
+					<span class="stat-label">Years Archived</span>
+				</div>
+			</div>
+
+			<h2>Standalone Diaries &amp; Pages</h2>
+			<div class="pages-grid">
 				{
 					pages.map((page) => (
-						<li>
-							<a href={`/${page.id}/`}>{page.data.title}</a>
-						</li>
+						<a class="page-chip" href={`/${page.id}/`}>
+							<span>{page.data.title}</span>
+							<span aria-hidden="true">&rarr;</span>
+						</a>
 					))
 				}
-			</ul>
+			</div>
 
 			{
-				years.map((year) => (
-					<section>
-						<h2>{year}</h2>
-						<ul class="year-list">
-							{byYear.get(year)!.map((post) => (
-								<li>
-									<span class="post-date">
-										<FormattedDate date={post.data.pubDate} />
-									</span>
-									<a href={`/blog/${post.id}/`}>{post.data.title}</a>
-									{post.data.draft && <span class="draft-badge">Draft</span>}
-								</li>
-							))}
-						</ul>
-					</section>
-				))
+				years.map((year) => {
+					const yearPosts = byYear.get(year)!;
+					return (
+						<section class="year-block">
+							<div class="year-head">
+								<h2>{year}</h2>
+								<span class="year-count">{yearPosts.length} {yearPosts.length === 1 ? 'post' : 'posts'}</span>
+							</div>
+							<div class="year-card">
+								{yearPosts.map((post) => {
+									const cat = getDisplayCategories(post.data.categories, post.data.title)[0];
+									return (
+										<a class="year-row" href={`/blog/${post.id}/`}>
+											<div class="row-left">
+												<span class="row-date">
+													<FormattedDate date={post.data.pubDate} />
+												</span>
+												<span class="row-title">
+													{post.data.title}
+													{post.data.draft ? ' (Draft)' : ''}
+												</span>
+											</div>
+											<div class="row-right">
+												<span class={`pill pill-${getCategoryTone(cat)}`}>{cat}</span>
+												<span class="reading-time">{getReadingTime(post.body ?? '')}</span>
+											</div>
+										</a>
+									);
+								})}
+							</div>
+						</section>
+					);
+				})
 			}
 		</main>
 		<Footer />

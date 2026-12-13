@@ -6,85 +6,130 @@ import Footer from '../../components/Footer.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import Header from '../../components/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
+import { getCategoryTone, getDisplayCategories, getReadingTime } from '../../utils/postMeta';
 
 const posts = (
 	await getCollection('blog', ({ data }) => (import.meta.env.PROD ? data.draft !== true : true))
-).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const categories = ['All', 'Technology', 'Travel', 'Journal'];
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={`Blog | ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
 		<style>
-			main {
-				width: 940px;
-				max-width: calc(100% - 2em);
+			.page-hero {
+				margin-bottom: 1.75rem;
 			}
-			ul {
+			.page-hero p {
+				color: var(--text-muted);
+				font-size: 1.02rem;
+				margin: 0.35rem 0 1.25rem;
+			}
+			.filter-bar {
 				display: flex;
 				flex-wrap: wrap;
-				gap: 2rem;
-				list-style-type: none;
-				margin: 0;
-				padding: 0;
+				gap: 0.5rem;
 			}
-			ul li {
-				width: calc(50% - 1rem);
+			.filter-btn {
+				border: 1px solid var(--border-strong);
+				background: var(--surface);
+				color: var(--text-muted);
+				padding: 0.38rem 0.95rem;
+				border-radius: 999px;
+				font-family: inherit;
+				font-size: 0.85rem;
+				font-weight: 700;
+				cursor: pointer;
+				transition: all 0.15s ease;
 			}
-			ul li * {
+			.filter-btn:hover {
+				color: var(--text);
+				border-color: var(--accent);
+			}
+			.filter-btn.is-active {
+				background: var(--accent);
+				border-color: var(--accent);
+				color: #fff;
+			}
+			:global(:root[data-theme='dark']) .filter-btn.is-active {
+				color: #0b1120;
+			}
+			.post-grid {
+				display: grid;
+				grid-template-columns: repeat(2, 1fr);
+				gap: 1.25rem;
+			}
+			.post-card {
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: 18px;
+				padding: 1.45rem 1.55rem;
+				box-shadow: var(--shadow-sm);
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
 				text-decoration: none;
-				transition: 0.2s ease;
+				color: inherit;
+				transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 			}
-			ul li:first-child {
-				width: 100%;
+			.post-card[hidden] {
+				display: none;
+			}
+			.post-card:hover {
+				transform: translateY(-2px);
+				box-shadow: var(--shadow-md);
+				border-color: var(--border-strong);
+			}
+			.card-thumb {
 				margin-bottom: 1rem;
-				text-align: center;
-			}
-			ul li:first-child img {
-				width: 100%;
-			}
-			ul li:first-child .title {
-				font-size: 2.369rem;
-			}
-			ul li img {
-				margin-bottom: 0.5rem;
 				border-radius: 12px;
+				overflow: hidden;
 			}
-			ul li a {
-				display: block;
+			.card-meta {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+				margin-bottom: 0.65rem;
 			}
-			.title {
-				margin: 0;
-				color: rgb(var(--black));
-				line-height: 1;
+			.card-title {
+				font-size: 1.22rem;
+				color: var(--text);
+				margin-bottom: 0.45rem;
+				transition: color 0.15s ease;
 			}
-			.date {
-				margin: 0;
-				color: rgb(var(--gray));
+			.post-card:hover .card-title {
+				color: var(--accent);
 			}
-			ul li a:hover h4,
-			ul li a:hover .date {
-				color: rgb(var(--accent));
+			.card-desc {
+				font-size: 0.92rem;
+				color: var(--text-muted);
+				line-height: 1.55;
+				margin-bottom: 1rem;
+				display: -webkit-box;
+				-webkit-line-clamp: 3;
+				-webkit-box-orient: vertical;
+				overflow: hidden;
 			}
-			ul a:hover img {
-				box-shadow: var(--box-shadow);
+			.card-footer {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				font-size: 0.82rem;
+				color: var(--text-muted);
+				padding-top: 0.75rem;
+				border-top: 1px solid var(--border);
+			}
+			.card-cta {
+				font-weight: 700;
+				color: var(--accent);
 			}
 			@media (max-width: 720px) {
-				ul {
-					gap: 0.5em;
-				}
-				ul li {
-					width: 100%;
-					text-align: center;
-				}
-				ul li:first-child {
-					margin-bottom: 0;
-				}
-				ul li:first-child .title {
-					font-size: 1.563em;
+				.post-grid {
+					grid-template-columns: 1fr;
 				}
 			}
 		</style>
@@ -92,24 +137,76 @@ const posts = (
 	<body>
 		<Header />
 		<main>
-			<section>
-				<ul>
-					{posts.map((post) => (
-						<li>
-							<a href={`/blog/${post.id}/`}>
-								{post.data.heroImage && (
-									<Image width={720} height={360} src={post.data.heroImage} alt="" />
-								)}
-								<h4 class="title">{post.data.title}</h4>
-								<p class="date">
-									<FormattedDate date={post.data.pubDate} />
-								</p>
+			<div class="page-hero">
+				<h1>All Blog Posts</h1>
+				<p>{posts.length} articles on technology, travel, and everyday notes since 2006.</p>
+				<div class="filter-bar" role="tablist" aria-label="Filter posts by category">
+					{
+						categories.map((cat, idx) => (
+							<button
+								type="button"
+								class:list={['filter-btn', { 'is-active': idx === 0 }]}
+								data-filter={cat}
+							>
+								{cat}
+							</button>
+						))
+					}
+				</div>
+			</div>
+
+			<div class="post-grid" id="blog-grid">
+				{
+					posts.map((post) => {
+						const cats = getDisplayCategories(post.data.categories, post.data.title);
+						const primaryCat = cats[0];
+						return (
+							<a class="post-card" href={`/blog/${post.id}/`} data-cat={primaryCat}>
+								<div>
+									{post.data.heroImage && (
+										<div class="card-thumb">
+											<Image width={640} height={320} src={post.data.heroImage} alt="" />
+										</div>
+									)}
+									<div class="card-meta">
+										<span class={`pill pill-${getCategoryTone(primaryCat)}`}>{primaryCat}</span>
+										<span class="meta-dot">&middot;</span>
+										<span class="reading-time">{getReadingTime(post.body ?? '')}</span>
+									</div>
+									<h2 class="card-title">
+										{post.data.title}
+										{post.data.draft ? ' (Draft)' : ''}
+									</h2>
+									<p class="card-desc">{post.data.description}</p>
+								</div>
+								<div class="card-footer">
+									<span>
+										<FormattedDate date={post.data.pubDate} />
+									</span>
+									<span class="card-cta">Read post &rarr;</span>
+								</div>
 							</a>
-						</li>
-					))}
-				</ul>
-			</section>
+						);
+					})
+				}
+			</div>
 		</main>
 		<Footer />
+
+		<script>
+			const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
+			const cards = document.querySelectorAll<HTMLElement>('#blog-grid .post-card');
+
+			buttons.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					const target = btn.dataset.filter ?? 'All';
+					buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+					cards.forEach((card) => {
+						const match = target === 'All' || card.dataset.cat === target;
+						card.toggleAttribute('hidden', !match);
+					});
+				});
+			});
+		</script>
 	</body>
 </html>

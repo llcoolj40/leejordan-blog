@@ -1,22 +1,43 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
+import { getReadingTime } from '../../utils/postMeta';
 
 export async function getStaticPaths() {
-	const posts = await getCollection('blog', ({ data }) =>
-		import.meta.env.PROD ? data.draft !== true : true,
-	);
-	return posts.map((post) => ({
-		params: { slug: post.id },
-		props: post,
-	}));
-}
-type Props = CollectionEntry<'blog'>;
+	const posts = (
+		await getCollection('blog', ({ data }) => (import.meta.env.PROD ? data.draft !== true : true))
+	).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-const post = Astro.props;
+	return posts.map((post, idx) => {
+		const newer = idx > 0 ? posts[idx - 1] : undefined;
+		const older = idx < posts.length - 1 ? posts[idx + 1] : undefined;
+		return {
+			params: { slug: post.id },
+			props: {
+				post,
+				prevPost: older ? { id: older.id, title: older.data.title } : undefined,
+				nextPost: newer ? { id: newer.id, title: newer.data.title } : undefined,
+			},
+		};
+	});
+}
+
+interface Props {
+	post: CollectionEntry<'blog'>;
+	prevPost?: { id: string; title: string };
+	nextPost?: { id: string; title: string };
+}
+
+const { post, prevPost, nextPost } = Astro.props;
 const { Content } = await render(post);
+const readingTime = getReadingTime(post.body ?? '');
 ---
 
-<BlogPost {...post.data}>
+<BlogPost
+	{...post.data}
+	readingTime={readingTime}
+	prevPost={prevPost}
+	nextPost={nextPost}
+>
 	<Content />
 </BlogPost>
