@@ -282,9 +282,51 @@ Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\1363988f-2498-4358-9892-63cf
 
 ---
 
+## Step 8: Restoring the Original Header Banner and Dropdown Navigation
+
+### What we did and why
+
+Reviewing the live site side-by-side against my original WordPress.com blog made it clear that two signature pieces of the Twenty Ten layout were missing:
+
+1. **The tree-lined country path header banner (`path.jpg`)**: Because this image came from WordPress's Twenty Ten theme (`wp-content/themes/pub/twentyten/images/headers/path.jpg`) rather than my uploaded media library, it wasn't included in the media export archive.
+2. **Dropdown submenus under `Technology` and `Travel`**: On WordPress, child pages (`My MythTV Diary`, `My XBox Media Centre Diary`, `PC Build` under **Technology**, and `Beijing Diary`, `Germany 2004`, `GPS`, `Namibia` under **Travel**) appeared as hover dropdown menus beneath a black navigation bar directly below the banner.
+
+I downloaded `path.jpg` into `src/assets/header-path.jpg`, rebuilt `src/components/Header.astro` with the 940px masthead, Astro-optimized `<Image>` banner, and black navigation bar with accessible hover/keyboard dropdown submenus, and also added subpage links onto the `/travel/` and `/interesting-technology/` parent pages for touch devices.
+
+### Commands run
+
+```powershell
+# Inspected the live WordPress header markup and downloaded the Twenty Ten banner image:
+$html = (Invoke-WebRequest -Uri "https://leejordan.wordpress.com/" -UseBasicParsing).Content
+$out = "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro\src\assets\header-path.jpg"
+Invoke-WebRequest -Uri "https://leejordan.wordpress.com/wp-content/themes/pub/twentyten/images/headers/path.jpg" -OutFile $out
+
+# Built and pushed the restored header and dropdown menus:
+Set-Location "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro"
+npm run build
+git add src/assets/header-path.jpg src/components/Header.astro src/pages/index.astro src/pages/blog/index.astro src/content/pages/travel.md src/content/pages/interesting-technology.md
+git commit -m "Restore WordPress Twenty Ten header banner and dropdown navigation menus"
+git push
+
+# Saved the verified live screenshot into src/assets/
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\1363988f-2498-4358-9892-63cfe48c49ee\browser_evidence\abffb1f3-ca2f-4450-8fb8-eee1966eefba\final_step_12.png" "src\assets\restored-header-dropdown.png" -Force
+```
+
+### Errors hit and how we fixed them
+
+- **Theme header image omitted from WordPress media export**: WordPress media exports only bundle user uploads under `wp-content/uploads/`, not active theme assets. Inspecting the `<div id="header">` HTML on `leejordan.wordpress.com` revealed the exact `path.jpg` URL so we could bring it into `src/assets/` for Astro WebP optimization.
+- **Accidental frontmatter match when adding subpage lists**: Appending bullet links to `travel.md` and `interesting-technology.md` matched the identical opening sentence inside the YAML `description` field as well as the Markdown body. Catching the double replacement before running `astro build` kept the YAML frontmatter valid.
+
+### Screenshots
+
+![Restored header banner and Travel dropdown menu live on www.leejordan.co.uk](../../assets/restored-header-dropdown.png)
+*The restored tree-lined path banner, black navigation bar, and open `Travel` dropdown menu live on `https://www.leejordan.co.uk/`.*
+
+---
+
 ## Wrapping Up
 
-With all 48 WordPress posts, 10 standalone pages, dynamic archives, RSS feed, optimized local media, and legacy redirects live on **Astro + GitHub + Cloudflare Workers** at `https://www.leejordan.co.uk/`, my blog is now fast, version-controlled in Markdown, and free of WordPress maintenance overhead.
+With all 48 WordPress posts, 10 standalone pages, the classic header banner and dropdown navigation, dynamic archives, RSS feed, optimized local media, and legacy redirects live on **Astro + GitHub + Cloudflare Workers** at `https://www.leejordan.co.uk/`, my blog is now fast, version-controlled in Markdown, and free of WordPress maintenance overhead.
 
 
 
