@@ -244,6 +244,49 @@ Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\982c85bb-fc62-4d22-a250-314f
 ![Live Astro blog post with WebP images on Cloudflare Workers](../../assets/cloudflare-live-post.png)
 *`/blog/igoogle-tabs/` live on Cloudflare Workers with Astro-optimized WebP images.*
 
+---
+
+## Step 7: Connecting Custom Domain `www.leejordan.co.uk` and Going Live
+
+### What we did and why
+
+For the final step, I added `leejordan.co.uk` to Cloudflare DNS and attached `www.leejordan.co.uk` as a custom domain on the `leejordan-blog` Cloudflare Worker (**Settings → Domains & Routes**). Cloudflare automatically provisioned the SSL/TLS certificate and edge routing.
+
+Once the domain went active, we verified `https://www.leejordan.co.uk/` over HTTPS across `/`, `/blog/`, `/archives/`, `/about/`, `/blog/igoogle-tabs/`, `/rss.xml` (all returning `200`), and `/about-2/` (returning `301`), then ran a final browser verification pass confirming zero console errors and zero broken images on the live custom domain.
+
+### Commands run
+
+```powershell
+# Verified HTTPS responses and redirects on the live custom domain:
+foreach ($u in @("/","/blog/","/archives/","/about/","/blog/igoogle-tabs/","/rss.xml","/about-2/")) {
+  Invoke-WebRequest -Uri ("https://www.leejordan.co.uk" + $u) -UseBasicParsing -MaximumRedirection 0
+}
+
+# Copied browser screenshots of www.leejordan.co.uk into src/assets/
+$dest = "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro\src\assets"
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\abffb1f3-ca2f-4450-8fb8-eee1966eefba\browser_sandbox\screenshots\step_2_shot_1.png" "$dest\custom-domain-live-home.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\1363988f-2498-4358-9892-63cfe48c49ee\browser_evidence\abffb1f3-ca2f-4450-8fb8-eee1966eefba\final_step_4.png" "$dest\custom-domain-live-post.png" -Force
+```
+
+### Errors hit and how we fixed them
+
+- **Browser subagent quota reached (`RESOURCE_EXHAUSTED` / HTTP 429)**: Our first attempt to launch the browser subagent against `https://www.leejordan.co.uk/` hit the weekly Individual plan quota limit. Upgrading the Google AI subscription via Google One, refreshing the Antigravity session, and retrying the browser check completed cleanly with zero errors.
+
+### Screenshots
+
+![Live homepage on www.leejordan.co.uk](../../assets/custom-domain-live-home.png)
+*The migrated Astro homepage live over HTTPS at `https://www.leejordan.co.uk/`.*
+
+![Live migrated post on www.leejordan.co.uk](../../assets/custom-domain-live-post.png)
+*`/blog/igoogle-tabs/` served live from `https://www.leejordan.co.uk/` with optimized WebP images.*
+
+---
+
+## Wrapping Up
+
+With all 48 WordPress posts, 10 standalone pages, dynamic archives, RSS feed, optimized local media, and legacy redirects live on **Astro + GitHub + Cloudflare Workers** at `https://www.leejordan.co.uk/`, my blog is now fast, version-controlled in Markdown, and free of WordPress maintenance overhead.
+
+
 
 
 
