@@ -324,9 +324,58 @@ Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\1363988f-2498-4358-9892-63cf
 
 ---
 
+## Step 9: Redesigning Into a Modern Bento & Card Blog
+
+### What we did and why
+
+Seeing the faithful 2010 WordPress Twenty Ten header live made me realize I wanted to keep the *navigation structure* and *country-path photo* without keeping the dated 2010 look. Instead, we redesigned the entire frontend around a **Modern Card & Bento Grid** aesthetic:
+
+1. **Sticky glass navbar with rich dropdowns & mobile drawer**: Replaced the heavy black masthead with a clean blurred sticky header (`LJ` monogram badge, pill navigation links, floating rounded `Travel` and `Technology` dropdown cards with descriptions, and a responsive mobile drawer).
+2. **Homepage-only rounded hero & Bento spotlight row**: Turned the country-path banner into a rounded homepage hero card with a dark gradient overlay and quick CTAs, followed by a 3-card Bento row highlighting the **Latest Post**, **Travel Diaries**, and **Tech & Builds**, plus a 2-column visual post card grid. Inner pages stay clean and distraction-free without repeating the hero image.
+3. **Light / Dark mode toggle**: Added CSS custom property themes (`:root` and `:root[data-theme="dark"]`) with an inline `<head>` script in `BaseHead.astro` so dark mode never flashes white on load.
+4. **Reading time, category pills, and instant `Ctrl+K` search**: Added `src/utils/postMeta.ts` to compute reading times and map WordPress's generic `"Uncategorized"` posts to clean topic pills (`Technology`, `Travel`, `Journal`), category filter tabs on `/blog/`, older/newer post cards on articles, and a static `/search-index.json` endpoint powering a live `Ctrl+K` `<dialog>` search modal across all 48 posts and 10 pages.
+
+### Commands run
+
+```powershell
+Set-Location "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro"
+npm run build
+git add src/styles/global.css src/components/BaseHead.astro src/components/Header.astro src/components/SearchModal.astro src/components/Footer.astro src/layouts/BlogPost.astro src/pages/index.astro src/pages/blog/index.astro "src/pages/blog/[...slug].astro" "src/pages/[...slug].astro" src/pages/archives.astro src/pages/404.astro src/pages/search-index.json.js src/utils/postMeta.ts
+git commit -m "Redesign site with modern Bento grid, dark mode, reading times, and instant search"
+git push
+
+# Copied live verification screenshots into src/assets/
+$dest = "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro\src\assets"
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\abffb1f3-ca2f-4450-8fb8-eee1966eefba\browser_sandbox\screenshots\step_18_shot_1.png" "$dest\modern-bento-light.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\abffb1f3-ca2f-4450-8fb8-eee1966eefba\browser_sandbox\screenshots\step_20_shot_1.png" "$dest\modern-bento-dark.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\abffb1f3-ca2f-4450-8fb8-eee1966eefba\browser_sandbox\screenshots\step_22_shot_1.png" "$dest\modern-search-modal.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\1363988f-2498-4358-9892-63cfe48c49ee\browser_evidence\abffb1f3-ca2f-4450-8fb8-eee1966eefba\final_step_24.png" "$dest\modern-article-dark.png" -Force
+```
+
+### Errors hit and how we fixed them
+
+- **Legacy `"Uncategorized"` labels across 41 WordPress posts**: Displaying `"Uncategorized"` as a badge on almost every card looked unfinished. Adding a clean category helper in `src/utils/postMeta.ts` preserved explicit categories while mapping uncategorized entries to `Technology`, `Travel`, or `Journal` pills.
+- **Preventing dark-mode flash on navigation**: Deferring theme detection to a module script causes a brief white flash when loading pages in dark mode. Running a tiny synchronous `is:inline` script in `BaseHead.astro` sets `data-theme` from `localStorage` or `prefers-color-scheme` before first paint.
+
+### Screenshots
+
+![Modern Bento homepage in light mode](../../assets/modern-bento-light.png)
+*The redesigned Bento & Card homepage in light mode on `https://www.leejordan.co.uk/`.*
+
+![Modern Bento homepage in dark mode](../../assets/modern-bento-dark.png)
+*Toggling dark mode updates the entire Bento grid and glass navbar seamlessly.*
+
+![Instant Ctrl+K search modal across posts and diaries](../../assets/modern-search-modal.png)
+*Instant client-side search matching posts and standalone travel diaries via `/search-index.json`.*
+
+![Modern distraction-free article layout in dark mode](../../assets/modern-article-dark.png)
+*Inner post layout (`/blog/igoogle-tabs/`) with category pill, reading time, and elevated reading card.*
+
+---
+
 ## Wrapping Up
 
-With all 48 WordPress posts, 10 standalone pages, the classic header banner and dropdown navigation, dynamic archives, RSS feed, optimized local media, and legacy redirects live on **Astro + GitHub + Cloudflare Workers** at `https://www.leejordan.co.uk/`, my blog is now fast, version-controlled in Markdown, and free of WordPress maintenance overhead.
+With all 48 WordPress posts, 10 standalone pages, a modern Bento & Card layout with Light/Dark mode and instant search, dynamic archives, RSS feed, optimized local media, and legacy redirects live on **Astro + GitHub + Cloudflare Workers** at `https://www.leejordan.co.uk/`, my blog is now fast, modern, version-controlled in Markdown, and free of WordPress maintenance overhead.
 
 
 
