@@ -1,0 +1,167 @@
+---
+title: 'Migrating My WordPress.com Blog to Astro, GitHub, and Cloudflare'
+description: 'A step-by-step log of moving Lee’s World Famous Blog from WordPress.com to Astro, GitHub, and Cloudflare on www.leejordan.co.uk.'
+pubDate: '2026-12-13'
+draft: true
+categories:
+  - Technology
+tags:
+  - Astro
+  - WordPress
+  - Cloudflare
+  - GitHub
+---
+
+I am migrating my long-running WordPress.com site (`https://leejordan.wordpress.com/`) over to a modern static site built with **Astro**, hosted via **GitHub** and **Cloudflare**, and served on my custom domain `www.leejordan.co.uk`. This post is my running build log of every step, command, error, and fix along the way.
+
+## Step 1: Setting Up the Project Folder and Inspecting the WordPress Export
+
+### What we did and why
+
+Before scaffolding Astro, we created a dedicated project directory (`wordpress-to-astro`) and inspected the WordPress.com XML (WXR) export and media archive (`media-export-570073-from-0-to-227.tar`). Checking the export up front revealed what we were actually migrating: **48 published posts**, **3 drafts**, **11 published pages**, and **14 attachment records** (with 11 media files under `2009/07/`, `2009/09/`, and `2009/11/`), along with WordPress `[caption]` shortcodes and a mix of internal WordPress links and external image URLs.
+
+We also checked the local toolchain (`node v26.15.0`, `npm 11.12.1`, `git 2.56.1.windows.2`) and chose **npm** as our package manager since it was already installed and works seamlessly with both Astro and Cloudflare builds.
+
+### Commands run
+
+```powershell
+New-Item -ItemType Directory -Path "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro" -Force
+
+Get-ChildItem -Path "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro" -Force
+node -v
+npm -v
+pnpm -v
+git --version
+gh --version
+wrangler --version
+```
+
+### Errors hit and how we fixed them
+
+- **Sandbox permission error on folder creation and XML inspection**: Writing to and reading file contents inside `D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro` from the sandboxed terminal failed with `UnauthorizedAccessException` (`Access to the path 'wordpress-to-astro' is denied` and `Get-Content : Access is denied`). Running those commands outside the sandbox resolved the issue; opening the project folder as the active workspace also avoids extra permission boundaries.
+- **PowerShell XML property addition error**: Accessing `$_.title + " | ..."` directly on a `System.Xml.XmlElement` threw `Method invocation failed because [System.Xml.XmlElement] does not contain a method named 'op_Addition'`. Selecting `$_.SelectSingleNode("title").InnerText` explicitly returned the plain string value.
+- **Missing optional CLIs**: `pnpm`, `gh`, and `wrangler` were not installed globally, which reinforced sticking with `npm` for package management.
+
+### Screenshots
+
+_No browser screenshots captured during local folder and export inspection._
+
+---
+
+## Step 2: Scaffolding the Astro Blog Starter Template
+
+### What we did and why
+
+With the WordPress export files temporarily tucked into `_wordpress-export/` (and added to `.gitignore` so raw archives stay out of Git), we scaffolded Astro's official `blog` starter template into a temporary `_astro-tmp` folder, moved the template files into the project root, and installed dependencies with `npm`. We then updated `astro.config.mjs` with `https://www.leejordan.co.uk`, updated `src/consts.ts` with the blog title and description, and extended `src/content.config.ts` to support `draft`, `categories`, `tags`, `wordpressId`, and `wordpressUrl` fields while keeping draft posts visible locally in dev and excluded from production builds.
+
+### Commands run
+
+```powershell
+Set-Location "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro"
+New-Item -ItemType Directory -Path "_wordpress-export" -Force | Out-Null
+Move-Item "lee039sworldfamousblog.WordPress.2026-12-13.xml", "media-export-570073-from-0-to-227", "media-export-570073-from-0-to-227.tar" -Destination "_wordpress-export"
+
+$env:NODE_OPTIONS = "--use-system-ca"
+npm create astro@latest _astro-tmp -- --template blog --no-install --no-git --yes
+
+Get-ChildItem -Path "_astro-tmp" -Force | Move-Item -Destination "." -Force
+Remove-Item -Path "_astro-tmp" -Force
+Add-Content -Path ".gitignore" -Value "`n_wordpress-export/"
+npm install
+```
+
+### Errors hit and how we fixed them
+
+- **npm TLS certificate failure (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`)**: `npm create astro@latest` initially failed with `unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca`. Setting `$env:NODE_OPTIONS = "--use-system-ca"` before running `npm create astro@latest` and `npm install` told Node v26 to use the Windows system certificate store and fixed the registry requests immediately.
+
+### Screenshots
+
+_No browser screenshots captured during project scaffolding._
+
+---
+
+## Step 3: Migrating WordPress Posts, Pages, and Media into Astro
+
+### What we did and why
+
+Next, I wrote a Node.js migration script (`_wordpress-export/migrate-wp.mjs`) using `fast-xml-parser` and `turndown` to convert the WordPress WXR XML export into Astro Content Collections:
+
+1. **Media assets**: Copied all 11 exported WordPress media files (`2009/07/`, `2009/09/`, `2009/11/`) into `src/assets/wp/` and rewrote `leejordan.files.wordpress.com` and `leejordan.wordpress.com/wp-content/uploads/...` image URLs to relative `../../assets/wp/...` paths so Astro optimizes and bundles them automatically.
+2. **Blog posts and standalone pages**: Converted all **48 published posts** into `src/content/blog/*.md` and **10 published pages** into `src/content/pages/*.md`, wired up `src/pages/[...slug].astro` for standalone pages, built a dedicated dynamic `src/pages/archives.astro` page grouped by year, and updated `src/pages/index.astro`, `src/components/Header.astro`, and `src/components/Footer.astro` for `Lee's World Famous Blog`.
+3. **Shortcodes and legacy redirects**: Converted `[caption]` shortcodes to clean Markdown images with italic captions, converted `[googlemaps]` shortcodes to external map links, rewrote internal `?p=<id>` and date-based WordPress URLs to `/blog/<slug>/` or `/<slug>/`, and added `public/_redirects` for legacy nested WordPress page paths (like `/about-2/` and `/travel/namibia/`).
+
+### Commands run
+
+```powershell
+Set-Location "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro"
+$env:NODE_OPTIONS = "--use-system-ca"
+npm install -D fast-xml-parser turndown
+node _wordpress-export/migrate-wp.mjs
+Remove-Item "src\pages\about.astro" -ErrorAction SilentlyContinue
+npm run build
+```
+
+### Errors hit and how we fixed them
+
+- **ESM module resolution from a scratch directory**: Running an initial inspection script stored outside the project folder failed with `ERR_MODULE_NOT_FOUND: Cannot find package 'fast-xml-parser'`, because Node ESM resolves `node_modules` relative to the script's file path rather than the working directory. Moving the scripts under `_wordpress-export/` inside the project fixed module resolution.
+- **JavaScript private field syntax error (`val.#text`)**: Accessing `#text` with dot notation in ESM threw `SyntaxError: Private field '#text' must be declared in an enclosing class`. Switching to bracket notation (`val['#text']`) resolved it.
+- **Double-encoded UTF-8 mojibake in older posts**: Inspecting `src/content/pages/namibia.md` uncovered legacy mojibake (`Â»`, `Faanâ€™s`, `â€œMustangâ€`) baked into the 2009 WordPress export. I added a Windows-1252-to-UTF-8 repair pass in `migrate-wp.mjs` so characters decode properly (`»`, `Faan’s`, `“Mustang”`).
+- **Broken local screenshot and 2004 album paths**: Several older posts contained broken local file `<img>` tags (`/Users/Daddy/AppData/Local/Temp/moz-screenshot-*.png` and `/My%20Documents/My%20HTML/Germany/album/...`). I stripped the temp screenshot tags and converted the 2004 local album thumbnails into readable `*[Photo: ...]*` notes so no broken image icons render.
+
+### Screenshots
+
+_No screenshots captured during migration script execution (see Step 4 below)._
+
+---
+
+## Step 4: Verifying the Migrated Site Locally and Capturing Screenshots
+
+### What we did and why
+
+Before pushing to GitHub and deploying to Cloudflare, I started the Astro dev server locally and used the browser agent to compare the live WordPress.com site (`https://leejordan.wordpress.com/`) side-by-side against our new Astro build (`http://localhost:4321/`). Checking the rendered pages confirmed:
+
+- Zero console errors and zero horizontal overflow across `/`, `/blog/`, `/blog/igoogle-tabs/`, and `/archives/`.
+- All migrated local media images on `/blog/igoogle-tabs/` (`capture22.jpg` and `capture211.jpg`) loaded via Astro's `/_image` pipeline with HTTP 200.
+- The live WordPress.com homepage actually had **3 broken images** (`moz-screenshot-12.png`, `moz-screenshot-13.png`, and a dead external `tfl.gov.uk` banner), whereas our cleaned Astro migration eliminated the broken local screenshot references.
+
+### Commands run
+
+```powershell
+Set-Location "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro"
+npx astro dev --port 4321
+
+# Verified HTTP 200 responses across key routes via astro preview:
+# /, /blog/, /archives/, /about/, /namibia/, /blog/igoogle-tabs/, /rss.xml
+
+# Copied browser screenshots from the browser agent's artifact folder into src/assets/
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\80b77bf0-4b72-4da9-9522-695380562a7c\.system_generated\steps\16\media_0.png" "src\assets\wordpress-home.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\80b77bf0-4b72-4da9-9522-695380562a7c\.system_generated\steps\26\media_0.png" "src\assets\astro-home.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\80b77bf0-4b72-4da9-9522-695380562a7c\.system_generated\steps\34\media_0.png" "src\assets\astro-blog.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\80b77bf0-4b72-4da9-9522-695380562a7c\.system_generated\steps\43\media_0.png" "src\assets\astro-post-images.png" -Force
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\80b77bf0-4b72-4da9-9522-695380562a7c\.system_generated\steps\52\media_0.png" "src\assets\astro-archives.png" -Force
+```
+
+### Errors hit and how we fixed them
+
+- **Browser screenshot path restriction**: The browser tool restricts direct `filePath` writes to inside the active workspace root, so screenshots were written to its artifact folder first and then copied into `src/assets/` via PowerShell.
+- **Wrong artifact folder ID on first copy attempt**: A typo in the source conversation GUID initially caused `Copy-Item : Cannot find path ...` errors; correcting the path to `80b77bf0-4b72-4da9-9522-695380562a7c` copied all five PNGs cleanly.
+- **Minor DevTools notice**: DevTools noted `Lazy-loaded images should have explicit dimensions` on `/blog/igoogle-tabs/` because Markdown image syntax (`![]()`) doesn't emit static width/height attributes in dev mode; in production builds Astro's asset pipeline optimizes them cleanly.
+
+### Screenshots
+
+![Original WordPress.com homepage](../../assets/wordpress-home.png)
+*Before: The original WordPress.com site running the Twenty Ten theme.*
+
+![New Astro homepage](../../assets/astro-home.png)
+*After: The new Astro homepage at `http://localhost:4321/`.*
+
+![New Astro blog index](../../assets/astro-blog.png)
+*The migrated `/blog/` index showing the 48 imported posts.*
+
+![Migrated post with local Astro images](../../assets/astro-post-images.png)
+*A 2009 post (`/blog/igoogle-tabs/`) with migrated images served via Astro's asset pipeline.*
+
+![New Astro archives page](../../assets/astro-archives.png)
+*The dynamic `/archives/` page grouping all migrated posts by year.*
+
+

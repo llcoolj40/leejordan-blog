@@ -1,0 +1,12 @@
+# WordPress.com legacy path redirects for Cloudflare Pages / Workers
+/about-2/ /about/ 301
+/about-2 /about/ 301
+/travel/beijing-diary/ /beijing-diary/ 301
+/travel/germany-2004/ /germany-2004/ 301
+/travel/gps/ /gps/ 301
+/travel/namibia/ /namibia/ 301
+/interesting-technology/my-mythtv-diary/ /my-mythtv-diary/ 301
+/interesting-technology/my-xbox-media-centre-diary/ /my-xbox-media-centre-diary/ 301
+/interesting-technology/pc-build/ /pc-build/ 301
+/feed/ /rss.xml 301
+/feed /rss.xml 301

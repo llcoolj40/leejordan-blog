@@ -1,0 +1,92 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Header from '../components/Header.astro';
+import { SITE_TITLE } from '../consts';
+
+const posts = (
+	await getCollection('blog', ({ data }) => (import.meta.env.PROD ? data.draft !== true : true))
+).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const pages = (await getCollection('pages')).sort((a, b) =>
+	a.data.title.localeCompare(b.data.title),
+);
+
+const byYear = new Map<number, typeof posts>();
+for (const post of posts) {
+	const year = post.data.pubDate.getFullYear();
+	const list = byYear.get(year) ?? [];
+	list.push(post);
+	byYear.set(year, list);
+}
+const years = [...byYear.keys()].sort((a, b) => b - a);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Archives | ${SITE_TITLE}`} description="All posts and pages by year." />
+		<style>
+			.year-list {
+				list-style: none;
+				padding: 0;
+			}
+			.year-list li {
+				margin-bottom: 0.5rem;
+			}
+			.post-date {
+				color: rgb(var(--gray));
+				font-size: 0.9em;
+				margin-right: 0.75rem;
+			}
+			.draft-badge {
+				font-size: 0.75em;
+				padding: 0.1em 0.45em;
+				border-radius: 4px;
+				background: rgb(var(--gray-light));
+				color: rgb(var(--gray-dark));
+				margin-left: 0.4rem;
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>Archives</h1>
+			<p>{posts.length} posts migrated from WordPress.com, plus {pages.length} standalone pages.</p>
+
+			<h2>Pages</h2>
+			<ul>
+				{
+					pages.map((page) => (
+						<li>
+							<a href={`/${page.id}/`}>{page.data.title}</a>
+						</li>
+					))
+				}
+			</ul>
+
+			{
+				years.map((year) => (
+					<section>
+						<h2>{year}</h2>
+						<ul class="year-list">
+							{byYear.get(year)!.map((post) => (
+								<li>
+									<span class="post-date">
+										<FormattedDate date={post.data.pubDate} />
+									</span>
+									<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+									{post.data.draft && <span class="draft-badge">Draft</span>}
+								</li>
+							))}
+						</ul>
+					</section>
+				))
+			}
+		</main>
+		<Footer />
+	</body>
+</html>
