@@ -8,6 +8,12 @@ wordpressUrl: "https://leejordan.wordpress.com/interesting-technology/"
 
 This will be a place for me to put a list of comments and links to stuff that I have found interesting..
 
+### Related Technology Pages
+
+- [My MythTV Diary](/my-mythtv-diary/)
+- [My XBox Media Centre Diary](/my-xbox-media-centre-diary/)
+- [PC Build](/pc-build/)
+
 **Hardware** Updated 14/5/06
 
 Graphics Cards  

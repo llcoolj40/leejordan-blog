@@ -1,72 +1,254 @@
 ---
-import { SITE_TITLE } from '../consts';
-import HeaderLink from './HeaderLink.astro';
+import { Image } from 'astro:assets';
+import headerBanner from '../assets/header-path.jpg';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+
+const pathname = Astro.url.pathname;
+const norm = pathname === '/' ? '/' : pathname.replace(/\/$/, '');
+
+const navItems = [
+	{ label: 'Home', href: '/' },
+	{ label: 'Blog', href: '/blog/' },
+	{ label: 'Archives', href: '/archives/' },
+	{
+		label: 'Technology',
+		href: '/interesting-technology/',
+		children: [
+			{ label: 'My MythTV Diary', href: '/my-mythtv-diary/' },
+			{ label: 'My XBox Media Centre Diary', href: '/my-xbox-media-centre-diary/' },
+			{ label: 'PC Build', href: '/pc-build/' },
+		],
+	},
+	{
+		label: 'Travel',
+		href: '/travel/',
+		children: [
+			{ label: 'Beijing Diary', href: '/beijing-diary/' },
+			{ label: 'Germany 2004', href: '/germany-2004/' },
+			{ label: 'GPS', href: '/gps/' },
+			{ label: 'Namibia', href: '/namibia/' },
+		],
+	},
+	{ label: 'About', href: '/about/' },
+];
+
+function isItemActive(href: string, children?: { href: string }[]) {
+	const target = href === '/' ? '/' : href.replace(/\/$/, '');
+	if (target === '/') return norm === '/';
+	if (norm === target || norm.startsWith(`${target}/`)) return true;
+	if (children) {
+		return children.some((child) => norm === child.href.replace(/\/$/, ''));
+	}
+	return false;
+}
 ---
 
-<header>
-	<nav>
-		<h2>
-			<a href="/">{SITE_TITLE}</a>
-		</h2>
-		<div class="internal-links">
-			<HeaderLink href="/">Home</HeaderLink>
-			<HeaderLink href="/blog">Blog</HeaderLink>
-			<HeaderLink href="/travel">Travel</HeaderLink>
-			<HeaderLink href="/interesting-technology">Technology</HeaderLink>
-			<HeaderLink href="/archives">Archives</HeaderLink>
-			<HeaderLink href="/about">About</HeaderLink>
+<header class="site-header">
+	<div class="masthead">
+		<div class="branding">
+			<div class="site-title">
+				<a href="/">{SITE_TITLE}</a>
+			</div>
+			<div class="site-description">{SITE_DESCRIPTION}</div>
 		</div>
-		<div class="social-links">
-			<a href="/rss.xml" title="RSS Feed">
+
+		<a class="banner-link" href="/" aria-label={`${SITE_TITLE} Home`}>
+			<Image
+				src={headerBanner}
+				width={940}
+				height={198}
+				alt="Tree-lined country path"
+				loading="eager"
+			/>
+		</a>
+
+		<nav class="access" aria-label="Primary Navigation">
+			<ul class="menu">
+				{
+					navItems.map((item) => {
+						const active = isItemActive(item.href, item.children);
+						return (
+							<li class:list={['menu-item', { 'has-children': !!item.children, active }]}>
+								<a href={item.href} aria-current={norm === (item.href === '/' ? '/' : item.href.replace(/\/$/, '')) ? 'page' : undefined}>
+									{item.label}
+									{item.children && <span class="caret" aria-hidden="true">▾</span>}
+								</a>
+								{item.children && (
+									<ul class="sub-menu">
+										{item.children.map((child) => {
+											const childActive = norm === child.href.replace(/\/$/, '');
+											return (
+												<li class:list={['sub-menu-item', { active: childActive }]}>
+													<a href={child.href} aria-current={childActive ? 'page' : undefined}>
+														{child.label}
+													</a>
+												</li>
+											);
+										})}
+									</ul>
+								)}
+							</li>
+						);
+					})
+				}
+			</ul>
+
+			<a class="rss-link" href="/rss.xml" title="RSS Feed">
 				<span class="sr-only">RSS Feed</span>
-				<svg viewBox="0 0 16 16" aria-hidden="true" width="24" height="24">
+				<svg viewBox="0 0 16 16" aria-hidden="true" width="16" height="16">
 					<path
 						fill="currentColor"
 						d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2zm1.5 2.5c5.523 0 10 4.477 10 10a1 1 0 1 1-2 0 8 8 0 0 0-8-8 1 1 0 0 1 0-2zm0 4a6 6 0 0 1 6 6 1 1 0 1 1-2 0 4 4 0 0 0-4-4 1 1 0 0 1 0-2zm.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"
 					></path>
 				</svg>
 			</a>
-		</div>
-	</nav>
+		</nav>
+	</div>
 </header>
-<style>
-	header {
-		margin: 0;
-		padding: 0 1em;
-		background: white;
-		box-shadow: 0 2px 8px rgba(var(--black), 5%);
-	}
-	h2 {
-		margin: 0;
-		font-size: 1em;
-	}
 
-	h2 a,
-	h2 a.active {
+<style>
+	.site-header {
+		background: #fff;
+		padding: 1.5rem 1rem 0;
+	}
+	.masthead {
+		max-width: 940px;
+		margin: 0 auto;
+	}
+	.branding {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
+		padding-bottom: 0.75rem;
+	}
+	.site-title {
+		margin: 0;
+		font-size: 1.75rem;
+		font-weight: 700;
+		line-height: 1.2;
+	}
+	.site-title a {
+		color: #000;
 		text-decoration: none;
 	}
-	nav {
+	.site-title a:hover {
+		color: var(--accent);
+	}
+	.site-description {
+		font-size: 0.9rem;
+		font-style: italic;
+		color: #666;
+	}
+	.banner-link {
+		display: block;
+		line-height: 0;
+		border-top: 4px solid #000;
+	}
+	.banner-link :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: 0;
+	}
+	.access {
+		background: #000;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		min-height: 38px;
+		padding: 0 0.5rem;
 	}
-	nav a {
-		padding: 1em 0.5em;
-		color: var(--black);
-		border-bottom: 4px solid transparent;
-		text-decoration: none;
-	}
-	nav a.active {
-		text-decoration: none;
-		border-bottom-color: var(--accent);
-	}
-	.social-links,
-	.social-links a {
+	.menu {
 		display: flex;
+		flex-wrap: wrap;
+		list-style: none;
+		margin: 0;
+		padding: 0;
 	}
-	@media (max-width: 720px) {
-		.social-links {
-			display: none;
+	.menu-item {
+		position: relative;
+	}
+	.menu-item > a {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0 0.85rem;
+		line-height: 38px;
+		font-size: 0.875rem;
+		color: #aaa;
+		text-decoration: none;
+		transition: background-color 0.15s ease, color 0.15s ease;
+	}
+	.menu-item:hover > a,
+	.menu-item:focus-within > a,
+	.menu-item.active > a {
+		color: #fff;
+	}
+	.menu-item:hover > a,
+	.menu-item:focus-within > a {
+		background: #333;
+	}
+	.caret {
+		font-size: 0.7rem;
+		opacity: 0.8;
+	}
+	.sub-menu {
+		display: none;
+		position: absolute;
+		top: 100%;
+		left: 0;
+		min-width: 220px;
+		background: #333;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+		z-index: 100;
+	}
+	.menu-item:hover > .sub-menu,
+	.menu-item:focus-within > .sub-menu {
+		display: block;
+	}
+	.sub-menu-item a {
+		display: block;
+		padding: 0.55rem 0.9rem;
+		font-size: 0.85rem;
+		line-height: 1.35;
+		color: #ddd;
+		text-decoration: none;
+		border-bottom: 1px solid #444;
+	}
+	.sub-menu-item:last-child a {
+		border-bottom: none;
+	}
+	.sub-menu-item a:hover,
+	.sub-menu-item.active a {
+		background: #222;
+		color: #fff;
+	}
+	.rss-link {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.45rem 0.6rem;
+		color: #aaa;
+		text-decoration: none;
+	}
+	.rss-link:hover {
+		color: #fff;
+	}
+	@media (max-width: 640px) {
+		.site-header {
+			padding: 1rem 0.5rem 0;
+		}
+		.site-title {
+			font-size: 1.35rem;
+		}
+		.menu-item > a {
+			padding: 0 0.6rem;
+			font-size: 0.82rem;
 		}
 	}
 </style>
