@@ -164,4 +164,40 @@ Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\80b77bf0-4b72-4da9-9522-6953
 ![New Astro archives page](../../assets/astro-archives.png)
 *The dynamic `/archives/` page grouping all migrated posts by year.*
 
+---
+
+## Step 5: Initializing Git and Pushing to GitHub
+
+### What we did and why
+
+With the local Astro build and browser verification looking clean, I configured my global Git identity (`llcoolj40` / `lee@leejordan.co.uk`), initialized a `main` branch in the project folder, verified that `.gitignore` kept `node_modules/`, `dist/`, `.astro/`, and `_wordpress-export/` out of version control, and pushed the codebase to my new GitHub repository (`https://github.com/llcoolj40/leejordan-blog.git`). Having the site in GitHub sets up automatic builds whenever I push new posts.
+
+### Commands run
+
+```powershell
+git config --global user.name "llcoolj40"
+git config --global user.email "lee@leejordan.co.uk"
+
+Set-Location "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro"
+git init -b main
+git status
+git add .
+git commit -m "Initial Astro migration from WordPress.com"
+git remote add origin https://github.com/llcoolj40/leejordan-blog.git
+
+git config --global http.sslBackend schannel
+git config --global credential.helper manager
+git push -u origin main
+```
+
+### Errors hit and how we fixed them
+
+- **Git OpenSSL certificate verification error**: The first `git push` failed with `fatal: unable to access 'https://github.com/llcoolj40/leejordan-blog.git/': SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)`. Just like Node needed `--use-system-ca`, Git for Windows needed `git config --global http.sslBackend schannel` to trust the Windows certificate store instead of Git's bundled OpenSSL CA file.
+- **Non-interactive credential prompt failure (`/dev/tty`)**: Retrying `git push` failed with `bash: line 1: /dev/tty: No such device or address` and `could not read Username for 'https://github.com'` because `credential.helper` wasn't configured in Git. Running `git config --global credential.helper manager` enabled Git Credential Manager (`3.1.0`), which opened a browser authentication prompt and pushed `main` cleanly once signed in.
+
+### Screenshots
+
+_No browser screenshots captured during the Git push step._
+
+
 
