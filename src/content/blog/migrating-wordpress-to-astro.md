@@ -2,7 +2,7 @@
 title: 'Migrating My WordPress.com Blog to Astro, GitHub, and Cloudflare'
 description: 'A step-by-step log of moving Lee’s World Famous Blog from WordPress.com to Astro, GitHub, and Cloudflare on www.leejordan.co.uk.'
 pubDate: '2026-12-13'
-draft: true
+draft: false
 categories:
   - Technology
 tags:
