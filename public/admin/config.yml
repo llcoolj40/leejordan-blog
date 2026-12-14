@@ -9,13 +9,15 @@ backend:
   base_url: https://www.leejordan.co.uk
 
 media_folder: src/assets
-public_folder: ../../assets
+public_folder: /src/assets
 
 collections:
   - name: blog
     label: Blog Posts
     label_singular: Blog Post
     folder: src/content/blog
+    media_folder: ../../assets
+    public_folder: ../../assets
     create: true
     extension: md
     format: frontmatter
@@ -85,6 +87,8 @@ collections:
     label: Standalone Pages & Diaries
     label_singular: Page
     folder: src/content/pages
+    media_folder: ../../assets
+    public_folder: ../../assets
     create: true
     extension: md
     format: frontmatter
