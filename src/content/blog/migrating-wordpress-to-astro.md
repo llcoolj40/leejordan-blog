@@ -373,9 +373,50 @@ Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\1363988f-2498-4358-9892-63cf
 
 ---
 
+## Step 10: Installing Sveltia CMS for Browser-Based Content Management
+
+### What we did and why
+
+Writing Markdown files locally is great, but having a WordPress-like visual editor in the browser makes writing and editing posts from anywhere effortless. I installed **Sveltia CMS** — a fast, modern, Git-backed CMS — at `/admin/`:
+
+1. **Admin SPA & Content Schema (`public/admin/index.html` & `public/admin/config.yml`)**: Configured both **Blog Posts** (`src/content/blog`) and **Standalone Pages & Diaries** (`src/content/pages`) with matching fields (`title`, `description`, `pubDate`, `updatedDate`, `draft`, `heroImage`, `categories`, `tags`, and Markdown `body`) and relative `../../assets` media paths so uploaded images still flow through Astro's WebP optimization pipeline.
+2. **Built-in Cloudflare Worker GitHub OAuth (`worker/index.js` & `wrangler.jsonc`)**: Because the site already runs on Cloudflare Workers Static Assets, we embedded Sveltia's GitHub OAuth handler (`/auth`, `/callback`, and `/oauth/*` via `run_worker_first`) directly into the same `leejordan-blog` Worker instead of deploying a second Worker. That gives me **Sign In Using Access Token** immediately, **Work with Local Repository** in dev, and one-click **Sign In with GitHub** OAuth whenever GitHub client credentials are added.
+
+### Commands run
+
+```powershell
+Set-Location "D:\Data\Daddy\My Drive\Documents\Important\Gemini\.gemini\wordpress-to-astro"
+$env:NODE_OPTIONS = "--use-system-ca"
+npm run build
+npx --yes wrangler@latest deploy --dry-run
+
+git add public/admin/index.html public/admin/config.yml worker/index.js wrangler.jsonc
+git commit -m "Add Sveltia CMS admin dashboard and built-in Cloudflare Worker GitHub OAuth"
+git push
+
+# Fixed collection-level public_folder and pushed:
+git add public/admin/config.yml
+git commit -m "Fix Sveltia CMS collection-level relative public_folder paths"
+git push
+
+# Copied verified live Sveltia CMS screenshot into src/assets/
+Copy-Item "C:\Users\leejo\.gemini\antigravity\brain\1363988f-2498-4358-9892-63cfe48c49ee\browser_evidence\1e79efb7-543b-4048-82bf-f76af16d4cb8\final_step_26.png" "src\assets\sveltia-cms-login.png" -Force
+```
+
+### Errors hit and how we fixed them
+
+- **Sveltia CMS global `public_folder` validation error**: Setting `public_folder: ../../assets` at the top level of `config.yml` triggered a configuration banner on `/admin/` (`The configured public folder is invalid. It must be an absolute path starting with “/”.`). Checking Sveltia CMS's JSON schema confirmed that top-level `public_folder` requires a leading `/` (`/src/assets`), whereas collection-level `media_folder` and `public_folder` support entry-relative paths (`../../assets`). Moving `../../assets` onto the `blog` and `pages` collections resolved the error immediately.
+
+### Screenshots
+
+![Sveltia CMS sign-in screen live at www.leejordan.co.uk/admin/](../../assets/sveltia-cms-login.png)
+*Sveltia CMS live at `https://www.leejordan.co.uk/admin/` with GitHub OAuth and Access Token sign-in.*
+
+---
+
 ## Wrapping Up
 
-With all 48 WordPress posts, 10 standalone pages, a modern Bento & Card layout with Light/Dark mode and instant search, dynamic archives, RSS feed, optimized local media, and legacy redirects live on **Astro + GitHub + Cloudflare Workers** at `https://www.leejordan.co.uk/`, my blog is now fast, modern, version-controlled in Markdown, and free of WordPress maintenance overhead.
+With all 48 WordPress posts, 10 standalone pages, a modern Bento & Card layout with Light/Dark mode and instant search, **Sveltia CMS** at `/admin/`, dynamic archives, RSS feed, optimized local media, and legacy redirects live on **Astro + GitHub + Cloudflare Workers** at `https://www.leejordan.co.uk/`, my blog is now fast, modern, easy to edit in the browser, and free of WordPress maintenance overhead.
 
 
 
