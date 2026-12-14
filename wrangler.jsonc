@@ -1,9 +1,15 @@
 {
 	"name": "leejordan-blog",
+	"main": "./worker/index.js",
 	"compatibility_date": "2026-12-13",
 	"assets": {
 		"directory": "./dist",
+		"binding": "ASSETS",
 		"html_handling": "auto-trailing-slash",
-		"not_found_handling": "404-page"
+		"not_found_handling": "404-page",
+		"run_worker_first": ["/auth", "/callback", "/oauth/*"]
+	},
+	"vars": {
+		"ALLOWED_DOMAINS": "www.leejordan.co.uk,leejordan-blog.lee-b0d.workers.dev"
 	}
 }

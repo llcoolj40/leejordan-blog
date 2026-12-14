@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+
+site_url: https://www.leejordan.co.uk
+
+backend:
+  name: github
+  repo: llcoolj40/leejordan-blog
+  branch: main
+  base_url: https://www.leejordan.co.uk
+
+media_folder: src/assets
+public_folder: ../../assets
+
+collections:
+  - name: blog
+    label: Blog Posts
+    label_singular: Blog Post
+    folder: src/content/blog
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    summary: '{{title}} ({{pubDate}})'
+    sortable_fields:
+      fields: ['pubDate', 'title']
+      default:
+        field: pubDate
+        direction: Descending
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Description
+        name: description
+        widget: text
+        hint: Short summary shown on post cards, search results, and social previews.
+      - label: Publish Date
+        name: pubDate
+        widget: datetime
+        date_format: YYYY-MM-DD
+        time_format: false
+      - label: Updated Date
+        name: updatedDate
+        widget: datetime
+        date_format: YYYY-MM-DD
+        time_format: false
+        required: false
+      - label: Draft
+        name: draft
+        widget: boolean
+        default: false
+        required: false
+        hint: Enable to keep this post hidden from the live site while editing.
+      - label: Hero Image
+        name: heroImage
+        widget: image
+        required: false
+      - label: Categories
+        name: categories
+        widget: select
+        multiple: true
+        required: false
+        options:
+          - Technology
+          - Travel
+          - Journal
+      - label: Tags
+        name: tags
+        widget: list
+        required: false
+      - label: Body
+        name: body
+        widget: markdown
+      - label: Legacy WordPress ID
+        name: wordpressId
+        widget: number
+        value_type: int
+        required: false
+      - label: Legacy WordPress URL
+        name: wordpressUrl
+        widget: string
+        required: false
+
+  - name: pages
+    label: Standalone Pages & Diaries
+    label_singular: Page
+    folder: src/content/pages
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    summary: '{{title}}'
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Description
+        name: description
+        widget: text
+      - label: Publish Date
+        name: pubDate
+        widget: datetime
+        date_format: YYYY-MM-DD
+        time_format: false
+      - label: Updated Date
+        name: updatedDate
+        widget: datetime
+        date_format: YYYY-MM-DD
+        time_format: false
+        required: false
+      - label: Hero Image
+        name: heroImage
+        widget: image
+        required: false
+      - label: Body
+        name: body
+        widget: markdown
+      - label: Legacy WordPress ID
+        name: wordpressId
+        widget: number
+        value_type: int
+        required: false
+      - label: Legacy WordPress URL
+        name: wordpressUrl
+        widget: string
+        required: false
